@@ -3,15 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Satellite Map · MapLibre GL + AngularJS</title>
+    <title>Satellite Map - MapLibre GL + AngularJS</title>
 
-    <!-- MapLibre GL CSS -->
     <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
-
-    <!-- AngularJS -->
     <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.3/angular.min.js"></script>
-
-    <!-- MapLibre GL JS -->
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
     <style>
@@ -27,99 +22,17 @@
 
         #map {
             position: absolute;
-            top: 0; left: 0;
+            top: 0;
+            left: 0;
             width: 100%;
             height: 100%;
         }
 
-        .panel {
-            position: absolute;
-            top: 16px;
-            left: 16px;
-            background: rgba(10, 10, 10, 0.85);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 10px;
-            padding: 16px 18px;
-            min-width: 260px;
-            z-index: 10;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        .maplibregl-ctrl-top-right,
+        .maplibregl-ctrl-bottom-left,
+        .maplibregl-ctrl-bottom-right {
+            display: none !important;
         }
-
-        .panel h1 {
-            font-size: 14px;
-            font-weight: 600;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-            color: #4ade80;
-            margin-bottom: 12px;
-        }
-
-        .panel .row {
-            display: flex;
-            justify-content: space-between;
-            font-size: 12px;
-            padding: 4px 0;
-            color: #c0c0c0;
-        }
-
-        .panel .row strong {
-            color: #fff;
-            font-variant-numeric: tabular-nums;
-            font-family: "SF Mono", Menlo, monospace;
-        }
-
-        .panel hr {
-            border: none;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            margin: 12px 0;
-        }
-
-        .preset-buttons {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 6px;
-            margin-top: 8px;
-        }
-
-        .preset-buttons button {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: #e8e8e8;
-            padding: 8px 10px;
-            border-radius: 6px;
-            font-size: 11px;
-            cursor: pointer;
-            transition: all 0.15s ease;
-            font-family: inherit;
-        }
-
-        .preset-buttons button:hover {
-            background: rgba(74, 222, 128, 0.15);
-            border-color: rgba(74, 222, 128, 0.4);
-            color: #4ade80;
-        }
-
-        .preset-buttons button.active {
-            background: rgba(74, 222, 128, 0.2);
-            border-color: #4ade80;
-            color: #4ade80;
-        }
-
-        .attribution {
-            position: absolute;
-            bottom: 8px;
-            right: 8px;
-            font-size: 10px;
-            color: rgba(255, 255, 255, 0.7);
-            background: rgba(0, 0, 0, 0.5);
-            padding: 4px 8px;
-            border-radius: 4px;
-            z-index: 10;
-        }
-
-        .attribution a { color: #4ade80; text-decoration: none; }
     </style>
 </head>
 
@@ -127,47 +40,12 @@
 
 <div id="map"></div>
 
-<div class="panel">
-    <h1>◉ Satellite View</h1>
-
-    <div class="row"><span>Latitude</span><strong>{{ center.lat | number:4 }}</strong></div>
-    <div class="row"><span>Longitude</span><strong>{{ center.lng | number:4 }}</strong></div>
-    <div class="row"><span>Zoom</span><strong>{{ zoom | number:2 }}</strong></div>
-
-    <hr>
-
-    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #888;">Jump to</div>
-    <div class="preset-buttons">
-        <button ng-repeat="p in presets"
-                ng-click="flyTo(p)"
-                ng-class="{ active: activePreset === p.name }">
-            {{ p.name }}
-        </button>
-    </div>
-</div>
-
-<div class="attribution">
-    Imagery © <a href="https://www.esri.com" target="_blank">Esri</a> · Maxar · Earthstar Geographics
-</div>
-
 <script>
     angular.module('satelliteApp', [])
         .controller('MapController', ['$scope', function($scope) {
-
-            $scope.center = { lat: 22.7196, lng: 75.8577 }; // Indore
+            $scope.center = { lat: 22.7196, lng: 75.8577 };
             $scope.zoom = 10;
-            $scope.activePreset = 'Indore';
 
-            $scope.presets = [
-                { name: 'Indore',     lng: 75.8577,  lat: 22.7196,  zoom: 11 },
-                { name: 'Manhattan',  lng: -73.9857, lat: 40.7484,  zoom: 13 },
-                { name: 'Tokyo',      lng: 139.6917, lat: 35.6895,  zoom: 12 },
-                { name: 'Pyramids',   lng: 31.1342,  lat: 29.9792,  zoom: 15 },
-                { name: 'Grand Canyon', lng: -112.1129, lat: 36.0544, zoom: 12 },
-                { name: 'Iceland',    lng: -19.0208, lat: 64.9631,  zoom: 6  }
-            ];
-
-            // Initialize MapLibre GL with Esri World Imagery satellite tiles
             const map = new maplibregl.Map({
                 container: 'map',
                 style: {
@@ -194,34 +72,12 @@
                 zoom: $scope.zoom
             });
 
-            map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
-            map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-left');
-            map.addControl(new maplibregl.FullscreenControl(), 'top-right');
-
-            // Sync map state back to Angular
             map.on('move', function() {
                 $scope.$apply(function() {
                     const c = map.getCenter();
                     $scope.center = { lat: c.lat, lng: c.lng };
                     $scope.zoom = map.getZoom();
                 });
-            });
-
-            // Preset navigation
-            $scope.flyTo = function(preset) {
-                $scope.activePreset = preset.name;
-                map.flyTo({
-                    center: [preset.lng, preset.lat],
-                    zoom: preset.zoom,
-                    speed: 1.2,
-                    curve: 1.5,
-                    essential: true
-                });
-            };
-
-            // Clear active preset if user pans away manually
-            map.on('dragstart', function() {
-                $scope.$apply(function() { $scope.activePreset = null; });
             });
         }]);
 </script>
