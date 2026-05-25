@@ -2,4 +2,8 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="screen_bg">#101510</color>
+    <color name="text_primary">#E6F0E6</color>
+    <color name="text_secondary">#A9B7A9</color>
+    <color name="accent_green">#7FA36B</color>
 </resources>
