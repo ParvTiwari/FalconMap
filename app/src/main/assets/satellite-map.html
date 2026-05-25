@@ -3,15 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Satellite Map · MapLibre GL + AngularJS</title>
+    <title>Satellite Map - MapLibre GL + AngularJS</title>
 
-    <!-- MapLibre GL CSS -->
     <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
-
-    <!-- AngularJS -->
     <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.3/angular.min.js"></script>
-
-    <!-- MapLibre GL JS -->
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
     <style>
@@ -27,7 +22,8 @@
 
         #map {
             position: absolute;
-            top: 0; left: 0;
+            top: 0;
+            left: 0;
             width: 100%;
             height: 100%;
         }
@@ -119,7 +115,10 @@
             z-index: 10;
         }
 
-        .attribution a { color: #4ade80; text-decoration: none; }
+        .attribution a {
+            color: #4ade80;
+            text-decoration: none;
+        }
     </style>
 </head>
 
@@ -128,7 +127,7 @@
 <div id="map"></div>
 
 <div class="panel">
-    <h1>◉ Satellite View</h1>
+    <h1>Satellite View</h1>
 
     <div class="row"><span>Latitude</span><strong>{{ center.lat | number:4 }}</strong></div>
     <div class="row"><span>Longitude</span><strong>{{ center.lng | number:4 }}</strong></div>
@@ -147,27 +146,25 @@
 </div>
 
 <div class="attribution">
-    Imagery © <a href="https://www.esri.com" target="_blank">Esri</a> · Maxar · Earthstar Geographics
+    Imagery Copyright <a href="https://www.esri.com" target="_blank">Esri</a> - Maxar - Earthstar Geographics
 </div>
 
 <script>
     angular.module('satelliteApp', [])
         .controller('MapController', ['$scope', function($scope) {
-
-            $scope.center = { lat: 22.7196, lng: 75.8577 }; // Indore
+            $scope.center = { lat: 22.7196, lng: 75.8577 };
             $scope.zoom = 10;
             $scope.activePreset = 'Indore';
 
             $scope.presets = [
-                { name: 'Indore',     lng: 75.8577,  lat: 22.7196,  zoom: 11 },
-                { name: 'Manhattan',  lng: -73.9857, lat: 40.7484,  zoom: 13 },
-                { name: 'Tokyo',      lng: 139.6917, lat: 35.6895,  zoom: 12 },
-                { name: 'Pyramids',   lng: 31.1342,  lat: 29.9792,  zoom: 15 },
+                { name: 'Indore', lng: 75.8577, lat: 22.7196, zoom: 11 },
+                { name: 'Manhattan', lng: -73.9857, lat: 40.7484, zoom: 13 },
+                { name: 'Tokyo', lng: 139.6917, lat: 35.6895, zoom: 12 },
+                { name: 'Pyramids', lng: 31.1342, lat: 29.9792, zoom: 15 },
                 { name: 'Grand Canyon', lng: -112.1129, lat: 36.0544, zoom: 12 },
-                { name: 'Iceland',    lng: -19.0208, lat: 64.9631,  zoom: 6  }
+                { name: 'Iceland', lng: -19.0208, lat: 64.9631, zoom: 6 }
             ];
 
-            // Initialize MapLibre GL with Esri World Imagery satellite tiles
             const map = new maplibregl.Map({
                 container: 'map',
                 style: {
@@ -198,7 +195,6 @@
             map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-left');
             map.addControl(new maplibregl.FullscreenControl(), 'top-right');
 
-            // Sync map state back to Angular
             map.on('move', function() {
                 $scope.$apply(function() {
                     const c = map.getCenter();
@@ -207,7 +203,6 @@
                 });
             });
 
-            // Preset navigation
             $scope.flyTo = function(preset) {
                 $scope.activePreset = preset.name;
                 map.flyTo({
@@ -219,9 +214,10 @@
                 });
             };
 
-            // Clear active preset if user pans away manually
             map.on('dragstart', function() {
-                $scope.$apply(function() { $scope.activePreset = null; });
+                $scope.$apply(function() {
+                    $scope.activePreset = null;
+                });
             });
         }]);
 </script>
