@@ -1,49 +1,99 @@
 package com.example.falconmap;
 
 import android.os.Bundle;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import org.osmdroid.config.Configuration;
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
-import org.osmdroid.util.GeoPoint;
-import org.osmdroid.views.CustomZoomButtonsController;
-import org.osmdroid.views.MapView;
-
 public class MainActivity extends AppCompatActivity {
-    private MapView mapView;
+
+    private WebView webView;
+    private TextView tvCoordinates;
+    private TextView chipGps;
+    private TextView chipMapPack;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        Configuration.getInstance().load(
-                getApplicationContext(),
-                getSharedPreferences("osmdroid", MODE_PRIVATE)
-        );
-        Configuration.getInstance().setUserAgentValue(getPackageName());
-
         setContentView(R.layout.activity_main);
 
-        mapView = findViewById(R.id.map);
-        mapView.setTileSource(TileSourceFactory.MAPNIK);
-        mapView.setMultiTouchControls(true);
-        mapView.getZoomController().setVisibility(
-                CustomZoomButtonsController.Visibility.SHOW_AND_FADEOUT
-        );
-        mapView.getController().setZoom(15.0);
-        mapView.getController().setCenter(new GeoPoint(28.6139, 77.2090));
+        initViews();
+        setupMap();
+        setupActions();
+        showDummyStatus();
+    }
+
+    private void initViews() {
+        webView = findViewById(R.id.webView);
+        tvCoordinates = findViewById(R.id.tvCoordinates);
+        chipGps = findViewById(R.id.chipGps);
+        chipMapPack = findViewById(R.id.chipMapPack);
+    }
+
+    private void setupMap() {
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
+
+        webView.loadUrl("file:///android_asset/satellite-map.html");
+        tvCoordinates.setText("22.7196, 75.8577");
+    }
+
+    private void setupActions() {
+        ImageButton btnMyLocation = findViewById(R.id.btnMyLocation);
+        ImageButton btnCompass = findViewById(R.id.btnCompass);
+        ImageButton btnLayers = findViewById(R.id.btnLayers);
+
+        Button btnAddMarker = findViewById(R.id.btnAddMarker);
+        Button btnTrack = findViewById(R.id.btnTrack);
+        Button btnMeasure = findViewById(R.id.btnMeasure);
+        Button btnCoords = findViewById(R.id.btnCoords);
+
+        btnMyLocation.setOnClickListener(v ->
+                Toast.makeText(this, "My Location clicked", Toast.LENGTH_SHORT).show());
+
+        btnCompass.setOnClickListener(v ->
+                Toast.makeText(this, "Compass clicked", Toast.LENGTH_SHORT).show());
+
+        btnLayers.setOnClickListener(v ->
+                Toast.makeText(this, "Layers clicked", Toast.LENGTH_SHORT).show());
+
+        btnAddMarker.setOnClickListener(v ->
+                Toast.makeText(this, "Add Marker clicked", Toast.LENGTH_SHORT).show());
+
+        btnTrack.setOnClickListener(v ->
+                Toast.makeText(this, "Track clicked", Toast.LENGTH_SHORT).show());
+
+        btnMeasure.setOnClickListener(v ->
+                Toast.makeText(this, "Measure clicked", Toast.LENGTH_SHORT).show());
+
+        btnCoords.setOnClickListener(v ->
+                Toast.makeText(this, "Coordinates clicked", Toast.LENGTH_SHORT).show());
+    }
+
+    private void showDummyStatus() {
+        chipGps.setText("GPS: READY");
+        chipMapPack.setText("MAP: SATELLITE VIEW");
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        mapView.onResume();
+        webView.onResume();
     }
 
     @Override
     protected void onPause() {
-        mapView.onPause();
+        webView.onPause();
         super.onPause();
     }
 }
