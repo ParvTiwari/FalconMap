@@ -33,7 +33,8 @@ import org.maplibre.geojson.Point;
 
 public class MainActivity extends AppCompatActivity {
 
-    public static final String STYLE_URL = "https://demotiles.maplibre.org/style.json";
+    /** Free vector road style — actual roads, labels, POIs. No API key. */
+    public static final String STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
     public static final String EXTRA_CENTER_LAT = "centerLat";
     public static final String EXTRA_CENTER_LNG = "centerLng";
     public static final String EXTRA_PLACE_NAME = "placeName";
