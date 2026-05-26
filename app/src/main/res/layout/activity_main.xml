@@ -123,6 +123,19 @@
             android:padding="12dp"
             android:scaleType="fitCenter" />
 
+        <!-- Compass needle: sits just above the my-location button.
+             Rotates with map bearing; tap resets to true north. -->
+        <ImageButton
+            android:id="@+id/fabCompass"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_tactical_panel"
+            android:contentDescription="@string/reset_north"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_compass" />
+
         <ImageButton
             android:id="@+id/fabLocation"
             android:layout_width="48dp"

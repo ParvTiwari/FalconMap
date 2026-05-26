@@ -12,6 +12,7 @@
     <string name="cancel">Cancel</string>
     <string name="open_on_map">Open</string>
     <string name="recenter_gps">Recenter</string>
+    <string name="reset_north">Reset to north</string>
     <string name="downloading_pct">%1$d%%</string>
     <string name="no_results">No results. Try another name.</string>
     <string name="empty_search_hint">Type a city or district to search the world.</string>

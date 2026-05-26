@@ -9,6 +9,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -119,6 +120,9 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.fabLocation).setOnClickListener(v -> recenterOnGps());
 
+        View fabCompass = findViewById(R.id.fabCompass);
+        fabCompass.setOnClickListener(v -> resetBearing());
+
         mapView = findViewById(R.id.mapView);
         mapView.onCreate(savedInstanceState);
         mapView.getMapAsync(map -> {
@@ -131,6 +135,12 @@ public class MainActivity extends AppCompatActivity {
                 setupMarkerLayer(style);
                 enableLocationComponent(style);
             });
+
+            // Rotate the compass needle in lockstep with the map bearing
+            // (map rotates clockwise → needle rotates counter-clockwise to keep
+            // pointing at true north).
+            map.addOnCameraMoveListener(() ->
+                    fabCompass.setRotation((float) -map.getCameraPosition().bearing));
 
             map.addOnMapClickListener(point -> {
                 updateMarker(point);
@@ -145,6 +155,16 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void resetBearing() {
+        if (maplibreMap == null) return;
+        CameraPosition next = new CameraPosition.Builder(maplibreMap.getCameraPosition())
+                .bearing(0)
+                .tilt(0)
+                .build();
+        maplibreMap.animateCamera(CameraUpdateFactory.newCameraPosition(next), 400);
+    }
+
+    /** Push the header below the status bar and lift the bottom bar above gesture nav. */
     private void applyEdgeToEdgeInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.headerPanel),
                 (v, insets) -> {

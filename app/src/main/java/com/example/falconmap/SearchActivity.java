@@ -13,6 +13,10 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -67,9 +71,12 @@ public class SearchActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         MapLibre.getInstance(this);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_search);
 
         offlineManager = OfflineManager.getInstance(this);
+
+        applyEdgeToEdgeInsets();
 
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
@@ -109,6 +116,30 @@ public class SearchActivity extends AppCompatActivity {
 
         loadDownloaded();
         applyMode();
+    }
+
+    /**
+     * Push the AppBar below the status bar (so the toolbar / search field sit
+     * just under the notch) and pad the RecyclerView so the last row clears
+     * the gesture navigation bar.
+     */
+    private void applyEdgeToEdgeInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.appBar),
+                (v, insets) -> {
+                    Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                    v.setPadding(v.getPaddingLeft(), bars.top,
+                            v.getPaddingRight(), v.getPaddingBottom());
+                    return insets;
+                });
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.recyclerDistricts),
+                (v, insets) -> {
+                    Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                    float density = getResources().getDisplayMetrics().density;
+                    v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                            v.getPaddingRight(), bars.bottom + (int) (16 * density));
+                    return insets;
+                });
     }
 
     private void onQueryChanged(String q) {
