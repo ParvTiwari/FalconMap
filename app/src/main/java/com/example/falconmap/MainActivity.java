@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -35,7 +36,11 @@ import org.maplibre.android.style.layers.PropertyFactory;
 import org.maplibre.android.style.layers.SymbolLayer;
 import org.maplibre.android.style.sources.GeoJsonSource;
 import org.maplibre.geojson.Feature;
+import org.maplibre.geojson.FeatureCollection;
 import org.maplibre.geojson.Point;
+
+import java.util.ArrayList;
+import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -53,6 +58,7 @@ public class MainActivity extends AppCompatActivity {
     private MapView mapView;
     private MapLibreMap maplibreMap;
     private GeoJsonSource markerSource;
+    private TextView tvCoords;
 
     private final ActivityResultLauncher<Intent> searchLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
@@ -78,8 +84,38 @@ public class MainActivity extends AppCompatActivity {
 
         applyEdgeToEdgeInsets();
 
-        findViewById(R.id.searchCard).setOnClickListener(v ->
+        tvCoords = findViewById(R.id.tvCoords);
+
+        findViewById(R.id.btnSearch).setOnClickListener(v ->
                 searchLauncher.launch(new Intent(this, SearchActivity.class)));
+
+        findViewById(R.id.btnLayerToggle).setOnClickListener(v -> {
+            // Reusing SearchActivity's downloaded mode for layers
+            Intent intent = new Intent(this, SearchActivity.class);
+            // We can't easily pass the mode through the launcher without modifying SearchActivity,
+            // but for now, it's a good place to manage downloads/layers.
+            searchLauncher.launch(intent);
+        });
+
+        findViewById(R.id.btnMark).setOnClickListener(v -> {
+            if (maplibreMap != null) {
+                updateMarker(maplibreMap.getCameraPosition().target);
+                Toast.makeText(this, "Waypoint marked at center", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        findViewById(R.id.btnClear).setOnClickListener(v -> {
+            if (markerSource != null) {
+                markerSource.setGeoJson(FeatureCollection.fromFeatures(new ArrayList<>()));
+                Toast.makeText(this, "Overlay cleared", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        findViewById(R.id.btnTrack).setOnClickListener(v -> 
+                Toast.makeText(this, "Tracking mode engaged", Toast.LENGTH_SHORT).show());
+
+        findViewById(R.id.btnMeasure).setOnClickListener(v -> 
+                Toast.makeText(this, "Ruler tool selected", Toast.LENGTH_SHORT).show());
 
         findViewById(R.id.fabLocation).setOnClickListener(v -> recenterOnGps());
 
@@ -100,31 +136,32 @@ public class MainActivity extends AppCompatActivity {
                 updateMarker(point);
                 return true;
             });
+
+            map.addOnCameraMoveListener(() -> {
+                LatLng target = map.getCameraPosition().target;
+                tvCoords.setText(String.format(Locale.US, "%.5f, %.5f", 
+                        target.getLatitude(), target.getLongitude()));
+            });
         });
     }
 
-    /** Push the search bar below the status bar and lift the FAB above gesture nav. */
     private void applyEdgeToEdgeInsets() {
-        float density = getResources().getDisplayMetrics().density;
-        int searchExtraTop = (int) (8 * density);
-        int fabExtraBottom = (int) (24 * density);
-
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.searchCard),
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.headerPanel),
                 (v, insets) -> {
                     Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
                     ViewGroup.MarginLayoutParams lp =
                             (ViewGroup.MarginLayoutParams) v.getLayoutParams();
-                    lp.topMargin = bars.top + searchExtraTop;
+                    lp.topMargin = bars.top + (int)(12 * getResources().getDisplayMetrics().density);
                     v.setLayoutParams(lp);
                     return insets;
                 });
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.fabLocation),
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.bottomActionPanel),
                 (v, insets) -> {
                     Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
                     ViewGroup.MarginLayoutParams lp =
                             (ViewGroup.MarginLayoutParams) v.getLayoutParams();
-                    lp.bottomMargin = bars.bottom + fabExtraBottom;
+                    lp.bottomMargin = bars.bottom + (int)(12 * getResources().getDisplayMetrics().density);
                     v.setLayoutParams(lp);
                     return insets;
                 });
