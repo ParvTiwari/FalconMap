@@ -1,0 +1,20 @@
+{
+  "regions": [
+    {
+      "id": "indore_sat",
+      "name": "Indore Satellite",
+      "url": "https://raw.githubusercontent.com/osmdroid/osmdroid/master/osmdroid-android/src/main/assets/10.zip",
+      "sizeMB": 12,
+      "centerLat": 22.7196,
+      "centerLng": 75.8577
+    },
+    {
+      "id": "delhi_center",
+      "name": "New Delhi Core",
+      "url": "https://raw.githubusercontent.com/osmdroid/osmdroid/master/osmdroid-android/src/main/assets/10.zip",
+      "sizeMB": 8,
+      "centerLat": 28.6139,
+      "centerLng": 77.2090
+    }
+  ]
+}
