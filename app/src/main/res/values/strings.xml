@@ -1,18 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">FalconMap</string>
-    <string name="mission_title">FalconMap Tactical View</string>
-    <string name="mission_subtitle">Offline field map interface</string>
-    <string name="status_offline">OFFLINE</string>
-    <string name="status_gps_searching">GPS: SEARCHING</string>
-    <string name="status_map_pack">MAP: NOT LOADED</string>
-    <string name="status_battery">BAT: --%</string>
-    <string name="action_my_location">My Location</string>
-    <string name="action_compass">Compass</string>
-    <string name="action_layers">Layers</string>
-    <string name="action_add_marker">Marker</string>
-    <string name="action_track">Track</string>
-    <string name="action_measure">Measure</string>
-    <string name="action_coords">Coords</string>
-    <string name="coordinates_label">CURRENT COORDINATES</string>
-    <string name="sample_coordinates">28.6139, 77.2090</string>
+    <string name="app_name">Offline Map</string>
+    <string name="download_maps">Download Maps</string>
+    <string name="search_hint">Search district or city</string>
+    <string name="download">Download</string>
+    <string name="downloaded">Downloaded</string>
+    <string name="downloading_pct">%1$d%%</string>
 </resources>

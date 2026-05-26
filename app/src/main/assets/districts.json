@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Indore",
+    "swLat": 22.6000, "swLng": 75.7000,
+    "neLat": 22.8200, "neLng": 75.9500,
+    "centerLat": 22.7196, "centerLng": 75.8577
+  },
+  {
+    "name": "Bhopal",
+    "swLat": 23.1500, "swLng": 77.3000,
+    "neLat": 23.3500, "neLng": 77.5500,
+    "centerLat": 23.2599, "centerLng": 77.4126
+  },
+  {
+    "name": "Ujjain",
+    "swLat": 23.1000, "swLng": 75.7000,
+    "neLat": 23.2400, "neLng": 75.8500,
+    "centerLat": 23.1765, "centerLng": 75.7885
+  },
+  {
+    "name": "Gwalior",
+    "swLat": 26.1500, "swLng": 78.1000,
+    "neLat": 26.3000, "neLng": 78.2500,
+    "centerLat": 26.2183, "centerLng": 78.1828
+  },
+  {
+    "name": "Jabalpur",
+    "swLat": 23.1000, "swLng": 79.8500,
+    "neLat": 23.2500, "neLng": 80.0500,
+    "centerLat": 23.1815, "centerLng": 79.9864
+  }
+]
