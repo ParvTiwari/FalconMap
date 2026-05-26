@@ -8,10 +8,16 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import android.view.ViewGroup;
+
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import org.maplibre.android.MapLibre;
 import org.maplibre.android.camera.CameraPosition;
@@ -67,7 +73,10 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         MapLibre.getInstance(this);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_main);
+
+        applyEdgeToEdgeInsets();
 
         findViewById(R.id.searchCard).setOnClickListener(v ->
                 searchLauncher.launch(new Intent(this, SearchActivity.class)));
@@ -92,6 +101,33 @@ public class MainActivity extends AppCompatActivity {
                 return true;
             });
         });
+    }
+
+    /** Push the search bar below the status bar and lift the FAB above gesture nav. */
+    private void applyEdgeToEdgeInsets() {
+        float density = getResources().getDisplayMetrics().density;
+        int searchExtraTop = (int) (8 * density);
+        int fabExtraBottom = (int) (24 * density);
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.searchCard),
+                (v, insets) -> {
+                    Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                    ViewGroup.MarginLayoutParams lp =
+                            (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+                    lp.topMargin = bars.top + searchExtraTop;
+                    v.setLayoutParams(lp);
+                    return insets;
+                });
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.fabLocation),
+                (v, insets) -> {
+                    Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                    ViewGroup.MarginLayoutParams lp =
+                            (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+                    lp.bottomMargin = bars.bottom + fabExtraBottom;
+                    v.setLayoutParams(lp);
+                    return insets;
+                });
     }
 
     private void flyTo(LatLng target, double zoom) {
