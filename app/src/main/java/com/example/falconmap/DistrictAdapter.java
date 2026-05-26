@@ -88,8 +88,9 @@ public class DistrictAdapter extends RecyclerView.Adapter<DistrictAdapter.VH> {
         h.btnDownload.setOnClickListener(v -> onDownload.onAction(d));
         h.btnDelete.setOnClickListener(v -> onDelete.onAction(d));
         h.itemView.setOnClickListener(v -> {
-            if (mode == SearchActivity.Mode.DOWNLOADED
-                    && d.state == District.DownloadState.DOWNLOADED) {
+            // Tapping anywhere on the row (other than the download/delete button)
+            // flies the map to that place — works for both search results and downloads.
+            if (d.state != District.DownloadState.DOWNLOADING) {
                 onOpen.onAction(d);
             }
         });
