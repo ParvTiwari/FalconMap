@@ -3,18 +3,28 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <!-- Tactical Palette -->
-    <color name="tactical_bg">#0A0F0A</color>
-    <color name="tactical_panel">#1A241A</color>
-    <color name="tactical_accent">#00FF41</color> <!-- Matrix Green -->
-    <color name="tactical_text_primary">#E0EAE0</color>
-    <color name="tactical_text_secondary">#809B80</color>
-    <color name="tactical_warning">#FFB000</color>
-    <color name="tactical_error">#FF4B4B</color>
+    <!-- Material 3 light palette -->
+    <color name="md_primary">#2E5339</color>
+    <color name="md_on_primary">#FFFFFF</color>
+    <color name="md_primary_container">#B2DFB6</color>
+    <color name="md_on_primary_container">#0B1F12</color>
 
-    <!-- Material Overrides -->
-    <color name="colorPrimary">#00FF41</color>
-    <color name="colorOnPrimary">#000000</color>
-    <color name="colorSurface">#1A241A</color>
-    <color name="colorOnSurface">#E0EAE0</color>
+    <color name="md_secondary">#7A5C1E</color>
+    <color name="md_on_secondary">#FFFFFF</color>
+    <color name="md_secondary_container">#FFE0A6</color>
+    <color name="md_on_secondary_container">#251A00</color>
+
+    <color name="md_tertiary">#3F6071</color>
+    <color name="md_on_tertiary">#FFFFFF</color>
+
+    <color name="md_error">#B3261E</color>
+    <color name="md_on_error">#FFFFFF</color>
+
+    <color name="md_background">#F5F6F1</color>
+    <color name="md_on_background">#1A1C18</color>
+    <color name="md_surface">#FFFFFF</color>
+    <color name="md_on_surface">#1A1C18</color>
+    <color name="md_surface_variant">#E1E4DA</color>
+    <color name="md_on_surface_variant">#43483F</color>
+    <color name="md_outline">#74796F</color>
 </resources>

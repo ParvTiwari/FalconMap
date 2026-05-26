@@ -38,13 +38,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Two-mode screen:
- *  - SEARCH: live geocoding through Nominatim. Tap the download icon next to
- *    any place to cache its tiles for offline use.
- *  - DOWNLOADED: lists your offline regions, lets you tap to open one on the
- *    map, or delete it to free space.
- */
 public class SearchActivity extends AppCompatActivity {
 
     public enum Mode { SEARCH, DOWNLOADED }
@@ -118,11 +111,6 @@ public class SearchActivity extends AppCompatActivity {
         applyMode();
     }
 
-    /**
-     * Push the AppBar below the status bar (so the toolbar / search field sit
-     * just under the notch) and pad the RecyclerView so the last row clears
-     * the gesture navigation bar.
-     */
     private void applyEdgeToEdgeInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.appBar),
                 (v, insets) -> {
@@ -263,8 +251,6 @@ public class SearchActivity extends AppCompatActivity {
             }
         });
     }
-
-    // ---- actions ----
 
     private void onDownloadClicked(@NonNull District d) {
         if (d.state != District.DownloadState.NOT_DOWNLOADED) return;

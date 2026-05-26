@@ -13,10 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Loads the user's downloaded offline regions and decodes their metadata back
- * into District objects so they can be listed, opened on the map, or deleted.
- */
+/** Loads cached offline regions back into District objects for the Downloaded tab. */
 public class DistrictRepository {
 
     private static final String TAG = "DistrictRepository";

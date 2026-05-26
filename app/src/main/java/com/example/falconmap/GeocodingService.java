@@ -19,10 +19,7 @@ import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
-/**
- * Live place search backed by Nominatim (OpenStreetMap). Requires internet —
- * the caller should fall back to the downloaded-maps list when offline.
- */
+/** Live place search backed by Nominatim (OpenStreetMap). Requires internet. */
 public class GeocodingService {
 
     private static final String BASE = "https://nominatim.openstreetmap.org/search";

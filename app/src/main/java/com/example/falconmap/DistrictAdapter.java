@@ -24,10 +24,7 @@ public class DistrictAdapter extends RecyclerView.Adapter<DistrictAdapter.VH> {
     private final OnAction onOpen;
     private SearchActivity.Mode mode = SearchActivity.Mode.SEARCH;
 
-    public DistrictAdapter(List<District> items,
-                           OnAction onDownload,
-                           OnAction onDelete,
-                           OnAction onOpen) {
+    public DistrictAdapter(List<District> items, OnAction onDownload, OnAction onDelete, OnAction onOpen) {
         this.items = items;
         this.onDownload = onDownload;
         this.onDelete = onDelete;
@@ -88,11 +85,7 @@ public class DistrictAdapter extends RecyclerView.Adapter<DistrictAdapter.VH> {
         h.btnDownload.setOnClickListener(v -> onDownload.onAction(d));
         h.btnDelete.setOnClickListener(v -> onDelete.onAction(d));
         h.itemView.setOnClickListener(v -> {
-            // Tapping anywhere on the row (other than the download/delete button)
-            // flies the map to that place — works for both search results and downloads.
-            if (d.state != District.DownloadState.DOWNLOADING) {
-                onOpen.onAction(d);
-            }
+            if (d.state != District.DownloadState.DOWNLOADING) onOpen.onAction(d);
         });
     }
 

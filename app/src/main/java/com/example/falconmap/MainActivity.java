@@ -4,14 +4,12 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
-import android.widget.TextView;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import android.view.View;
-import android.view.ViewGroup;
-
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
@@ -37,11 +35,7 @@ import org.maplibre.android.style.layers.PropertyFactory;
 import org.maplibre.android.style.layers.SymbolLayer;
 import org.maplibre.android.style.sources.GeoJsonSource;
 import org.maplibre.geojson.Feature;
-import org.maplibre.geojson.FeatureCollection;
 import org.maplibre.geojson.Point;
-
-import java.util.ArrayList;
-import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -59,7 +53,6 @@ public class MainActivity extends AppCompatActivity {
     private MapView mapView;
     private MapLibreMap maplibreMap;
     private GeoJsonSource markerSource;
-    private TextView tvCoords;
 
     private final ActivityResultLauncher<Intent> searchLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
@@ -85,38 +78,8 @@ public class MainActivity extends AppCompatActivity {
 
         applyEdgeToEdgeInsets();
 
-        tvCoords = findViewById(R.id.tvCoords);
-
-        findViewById(R.id.btnSearch).setOnClickListener(v ->
+        findViewById(R.id.searchCard).setOnClickListener(v ->
                 searchLauncher.launch(new Intent(this, SearchActivity.class)));
-
-        findViewById(R.id.btnLayerToggle).setOnClickListener(v -> {
-            // Reusing SearchActivity's downloaded mode for layers
-            Intent intent = new Intent(this, SearchActivity.class);
-            // We can't easily pass the mode through the launcher without modifying SearchActivity,
-            // but for now, it's a good place to manage downloads/layers.
-            searchLauncher.launch(intent);
-        });
-
-        findViewById(R.id.btnMark).setOnClickListener(v -> {
-            if (maplibreMap != null) {
-                updateMarker(maplibreMap.getCameraPosition().target);
-                Toast.makeText(this, "Waypoint marked at center", Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        findViewById(R.id.btnClear).setOnClickListener(v -> {
-            if (markerSource != null) {
-                markerSource.setGeoJson(FeatureCollection.fromFeatures(new ArrayList<>()));
-                Toast.makeText(this, "Overlay cleared", Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        findViewById(R.id.btnTrack).setOnClickListener(v -> 
-                Toast.makeText(this, "Tracking mode engaged", Toast.LENGTH_SHORT).show());
-
-        findViewById(R.id.btnMeasure).setOnClickListener(v -> 
-                Toast.makeText(this, "Ruler tool selected", Toast.LENGTH_SHORT).show());
 
         findViewById(R.id.fabLocation).setOnClickListener(v -> recenterOnGps());
 
@@ -136,21 +99,13 @@ public class MainActivity extends AppCompatActivity {
                 enableLocationComponent(style);
             });
 
-            // Rotate the compass needle in lockstep with the map bearing
-            // (map rotates clockwise → needle rotates counter-clockwise to keep
-            // pointing at true north).
+            // Rotate the compass needle in lockstep with the map bearing.
             map.addOnCameraMoveListener(() ->
                     fabCompass.setRotation((float) -map.getCameraPosition().bearing));
 
             map.addOnMapClickListener(point -> {
                 updateMarker(point);
                 return true;
-            });
-
-            map.addOnCameraMoveListener(() -> {
-                LatLng target = map.getCameraPosition().target;
-                tvCoords.setText(String.format(Locale.US, "%.5f, %.5f", 
-                        target.getLatitude(), target.getLongitude()));
             });
         });
     }
@@ -164,24 +119,28 @@ public class MainActivity extends AppCompatActivity {
         maplibreMap.animateCamera(CameraUpdateFactory.newCameraPosition(next), 400);
     }
 
-    /** Push the header below the status bar and lift the bottom bar above gesture nav. */
+    /** Push the search bar below the status bar and lift the FAB stack above gesture nav. */
     private void applyEdgeToEdgeInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.headerPanel),
+        float density = getResources().getDisplayMetrics().density;
+        int searchExtraTop = (int) (8 * density);
+        int fabExtraBottom = (int) (24 * density);
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.searchCard),
                 (v, insets) -> {
                     Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
                     ViewGroup.MarginLayoutParams lp =
                             (ViewGroup.MarginLayoutParams) v.getLayoutParams();
-                    lp.topMargin = bars.top + (int)(12 * getResources().getDisplayMetrics().density);
+                    lp.topMargin = bars.top + searchExtraTop;
                     v.setLayoutParams(lp);
                     return insets;
                 });
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.bottomActionPanel),
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.fabStack),
                 (v, insets) -> {
                     Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
                     ViewGroup.MarginLayoutParams lp =
                             (ViewGroup.MarginLayoutParams) v.getLayoutParams();
-                    lp.bottomMargin = bars.bottom + (int)(12 * getResources().getDisplayMetrics().density);
+                    lp.bottomMargin = bars.bottom + fabExtraBottom;
                     v.setLayoutParams(lp);
                     return insets;
                 });
@@ -223,15 +182,14 @@ public class MainActivity extends AppCompatActivity {
 
     private android.graphics.Bitmap drawableToBitmap(int drawableRes) {
         android.graphics.drawable.Drawable drawable =
-                androidx.appcompat.content.res.AppCompatResources
-                        .getDrawable(this, drawableRes);
+                androidx.appcompat.content.res.AppCompatResources.getDrawable(this, drawableRes);
         if (drawable == null) return null;
 
         int width = drawable.getIntrinsicWidth() > 0 ? drawable.getIntrinsicWidth() : 48;
         int height = drawable.getIntrinsicHeight() > 0 ? drawable.getIntrinsicHeight() : 48;
 
-        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(
-                width, height, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(width, height,
+                android.graphics.Bitmap.Config.ARGB_8888);
         android.graphics.Canvas canvas = new android.graphics.Canvas(bitmap);
         drawable.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
         drawable.draw(canvas);
@@ -245,8 +203,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void enableLocationComponent(@NonNull Style style) {
-        if (ContextCompat.checkSelfPermission(this,
-                Manifest.permission.ACCESS_FINE_LOCATION)
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this,
                     new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
@@ -255,7 +212,6 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         if (maplibreMap == null) return;
-
         LocationComponent lc = maplibreMap.getLocationComponent();
         lc.activateLocationComponent(
                 LocationComponentActivationOptions.builder(this, style).build());
@@ -269,19 +225,13 @@ public class MainActivity extends AppCompatActivity {
                                            @NonNull String[] permissions,
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == LOCATION_PERMISSION_CODE) {
-            if (grantResults.length > 0
-                    && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                if (maplibreMap != null) {
-                    maplibreMap.getStyle(style -> {
-                        if (style != null) enableLocationComponent(style);
-                    });
-                }
-            } else {
-                Toast.makeText(this,
-                        "Location permission denied — GPS dot disabled",
-                        Toast.LENGTH_LONG).show();
-            }
+        if (requestCode == LOCATION_PERMISSION_CODE
+                && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED
+                && maplibreMap != null) {
+            maplibreMap.getStyle(style -> {
+                if (style != null) enableLocationComponent(style);
+            });
         }
     }
 
@@ -289,18 +239,8 @@ public class MainActivity extends AppCompatActivity {
     @Override protected void onResume() { super.onResume(); mapView.onResume(); }
     @Override protected void onPause()  { mapView.onPause();  super.onPause();  }
     @Override protected void onStop()   { mapView.onStop();   super.onStop();   }
-
-    @Override
-    public void onLowMemory() {
-        super.onLowMemory();
-        mapView.onLowMemory();
-    }
-
-    @Override
-    protected void onDestroy() {
-        mapView.onDestroy();
-        super.onDestroy();
-    }
+    @Override public void onLowMemory() { super.onLowMemory(); mapView.onLowMemory(); }
+    @Override protected void onDestroy() { mapView.onDestroy(); super.onDestroy(); }
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
