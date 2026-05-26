@@ -1,16 +1,25 @@
 package com.example.falconmap;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
-import android.widget.EditText;
-import android.widget.Toast;
+import android.view.View;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputEditText;
 
 import org.json.JSONObject;
 import org.maplibre.android.MapLibre;
@@ -26,23 +35,33 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Search screen: lists districts from districts.json, filters as the user
- * types, and gives each row a Download button. Tapping Download caches that
- * district's tiles via MapLibre's OfflineManager so the map works later
- * without internet.
+ * Two-mode screen:
+ *  - SEARCH: live geocoding through Nominatim. Tap the download icon next to
+ *    any place to cache its tiles for offline use.
+ *  - DOWNLOADED: lists your offline regions, lets you tap to open one on the
+ *    map, or delete it to free space.
  */
 public class SearchActivity extends AppCompatActivity {
 
-    private static final String TAG = "SearchActivity";
+    public enum Mode { SEARCH, DOWNLOADED }
 
-    // Zoom range for the offline download.
-    // Tile count grows ~4x per zoom level — keep maxZoom modest.
+    private static final String TAG = "SearchActivity";
     private static final double MIN_ZOOM = 10.0;
     private static final double MAX_ZOOM = 16.0;
+    private static final int DEBOUNCE_MS = 350;
 
-    private final List<District> allDistricts = new ArrayList<>();
+    private final List<District> searchResults = new ArrayList<>();
+    private final List<District> downloaded = new ArrayList<>();
+
+    private Mode mode = Mode.SEARCH;
     private DistrictAdapter adapter;
     private OfflineManager offlineManager;
+    private TextInputEditText searchField;
+    private TextView emptyView;
+    private View progressIndicator;
+
+    private final Handler debounce = new Handler(Looper.getMainLooper());
+    private Runnable pending;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,82 +71,204 @@ public class SearchActivity extends AppCompatActivity {
 
         offlineManager = OfflineManager.getInstance(this);
 
-        // load the bundled district list
-        allDistricts.addAll(DistrictRepository.loadDistricts(this));
+        Toolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setTitle(R.string.app_name);
+        }
+        toolbar.setNavigationOnClickListener(v -> finish());
 
-        RecyclerView recyclerView = findViewById(R.id.recyclerDistricts);
-        recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new DistrictAdapter(new ArrayList<>(allDistricts),
-                this::downloadDistrict);
-        recyclerView.setAdapter(adapter);
+        searchField = findViewById(R.id.editSearch);
+        emptyView = findViewById(R.id.txtEmpty);
+        progressIndicator = findViewById(R.id.progressSearch);
 
-        // mark already-downloaded districts
-        refreshDownloadedStates();
+        RecyclerView rv = findViewById(R.id.recyclerDistricts);
+        rv.setLayoutManager(new LinearLayoutManager(this));
+        adapter = new DistrictAdapter(new ArrayList<>(),
+                this::onDownloadClicked,
+                this::onDeleteClicked,
+                this::onOpenClicked);
+        rv.setAdapter(adapter);
 
-        // filter the list as the user types
-        EditText search = findViewById(R.id.editSearch);
-        search.addTextChangedListener(new TextWatcher() {
+        MaterialButtonToggleGroup toggle = findViewById(R.id.toggleMode);
+        toggle.check(R.id.btnModeSearch);
+        toggle.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) return;
+            mode = (checkedId == R.id.btnModeDownloaded) ? Mode.DOWNLOADED : Mode.SEARCH;
+            applyMode();
+        });
+
+        searchField.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void afterTextChanged(Editable s) {
-                filter(s.toString());
+                onQueryChanged(s.toString().trim());
+            }
+        });
+
+        loadDownloaded();
+        applyMode();
+    }
+
+    private void onQueryChanged(String q) {
+        if (pending != null) debounce.removeCallbacks(pending);
+
+        if (mode == Mode.DOWNLOADED) {
+            adapter.setItems(filterDownloaded(q));
+            updateEmpty();
+            return;
+        }
+
+        if (q.length() < 2) {
+            searchResults.clear();
+            adapter.setItems(searchResults);
+            progressIndicator.setVisibility(View.GONE);
+            updateEmpty();
+            return;
+        }
+
+        pending = () -> doRemoteSearch(q);
+        debounce.postDelayed(pending, DEBOUNCE_MS);
+    }
+
+    private void doRemoteSearch(String q) {
+        progressIndicator.setVisibility(View.VISIBLE);
+        emptyView.setVisibility(View.GONE);
+        GeocodingService.search(q, new GeocodingService.Callback() {
+            @Override
+            public void onResults(List<District> results) {
+                progressIndicator.setVisibility(View.GONE);
+                for (District r : results) markIfAlreadyDownloaded(r);
+                searchResults.clear();
+                searchResults.addAll(results);
+                adapter.setMode(Mode.SEARCH);
+                adapter.setItems(searchResults);
+                updateEmpty();
+            }
+
+            @Override
+            public void onError(String msg) {
+                progressIndicator.setVisibility(View.GONE);
+                Snackbar.make(searchField,
+                                getString(R.string.search_failed, msg),
+                                Snackbar.LENGTH_LONG)
+                        .setAction(R.string.downloaded_tab, v -> {
+                            MaterialButtonToggleGroup t = findViewById(R.id.toggleMode);
+                            t.check(R.id.btnModeDownloaded);
+                        })
+                        .show();
+                searchResults.clear();
+                adapter.setItems(searchResults);
+                updateEmpty();
             }
         });
     }
 
-    private void filter(String query) {
-        String q = query.trim().toLowerCase(Locale.getDefault());
-        List<District> filtered = new ArrayList<>();
-        for (District d : allDistricts) {
-            if (d.name.toLowerCase(Locale.getDefault()).contains(q)) {
-                filtered.add(d);
+    private void markIfAlreadyDownloaded(District r) {
+        for (District d : downloaded) {
+            if (Math.abs(r.center.getLatitude() - d.center.getLatitude()) < 0.02
+                    && Math.abs(r.center.getLongitude() - d.center.getLongitude()) < 0.02) {
+                r.state = District.DownloadState.DOWNLOADED;
+                r.offlineRegion = d.offlineRegion;
+                return;
             }
         }
-        adapter.setItems(filtered);
     }
 
-    /** Called when a row's Download button is tapped. */
-    private void downloadDistrict(District district) {
-        if (district.state == District.DownloadState.DOWNLOADED) {
-            Toast.makeText(this, district.name + " already downloaded",
-                    Toast.LENGTH_SHORT).show();
-            return;
+    private void applyMode() {
+        adapter.setMode(mode);
+        if (mode == Mode.SEARCH) {
+            searchField.setHint(R.string.search_places);
+            adapter.setItems(searchResults);
+        } else {
+            searchField.setHint(R.string.filter_downloaded);
+            adapter.setItems(filterDownloaded(
+                    searchField.getText() == null ? "" : searchField.getText().toString()));
         }
-        district.state = District.DownloadState.DOWNLOADING;
-        district.progressPercent = 0;
+        progressIndicator.setVisibility(View.GONE);
+        updateEmpty();
+    }
+
+    private List<District> filterDownloaded(String q) {
+        String s = q == null ? "" : q.trim().toLowerCase(Locale.getDefault());
+        if (s.isEmpty()) return new ArrayList<>(downloaded);
+        List<District> r = new ArrayList<>();
+        for (District d : downloaded) {
+            if (d.name.toLowerCase(Locale.getDefault()).contains(s)
+                    || (d.subtitle != null
+                            && d.subtitle.toLowerCase(Locale.getDefault()).contains(s))) {
+                r.add(d);
+            }
+        }
+        return r;
+    }
+
+    private void updateEmpty() {
+        if (adapter.getItemCount() == 0) {
+            emptyView.setVisibility(View.VISIBLE);
+            String q = searchField.getText() == null ? "" : searchField.getText().toString().trim();
+            if (mode == Mode.DOWNLOADED) {
+                emptyView.setText(R.string.empty_downloads);
+            } else if (q.isEmpty()) {
+                emptyView.setText(R.string.empty_search_hint);
+            } else {
+                emptyView.setText(R.string.no_results);
+            }
+        } else {
+            emptyView.setVisibility(View.GONE);
+        }
+    }
+
+    private void loadDownloaded() {
+        DistrictRepository.loadDownloaded(this, list -> {
+            downloaded.clear();
+            downloaded.addAll(list);
+            if (mode == Mode.DOWNLOADED) {
+                applyMode();
+            } else {
+                for (District r : searchResults) markIfAlreadyDownloaded(r);
+                adapter.notifyDataSetChanged();
+            }
+        });
+    }
+
+    // ---- actions ----
+
+    private void onDownloadClicked(@NonNull District d) {
+        if (d.state != District.DownloadState.NOT_DOWNLOADED) return;
+        d.state = District.DownloadState.DOWNLOADING;
+        d.progressPercent = 0;
         adapter.notifyDataSetChanged();
 
-        OfflineTilePyramidRegionDefinition definition =
-                new OfflineTilePyramidRegionDefinition(
-                        MainActivity.STYLE_URL,            // must match the map screen
-                        district.bounds,
-                        MIN_ZOOM,
-                        MAX_ZOOM,
-                        getResources().getDisplayMetrics().density);
+        OfflineTilePyramidRegionDefinition def = new OfflineTilePyramidRegionDefinition(
+                MainActivity.STYLE_URL, d.bounds, MIN_ZOOM, MAX_ZOOM,
+                getResources().getDisplayMetrics().density);
 
-        byte[] metadata = buildMetadata(district.name);
-
-        offlineManager.createOfflineRegion(definition, metadata,
+        offlineManager.createOfflineRegion(def, buildMetadata(d),
                 new OfflineManager.CreateOfflineRegionCallback() {
                     @Override
-                    public void onCreate(OfflineRegion offlineRegion) {
-                        startDownload(offlineRegion, district);
+                    public void onCreate(OfflineRegion region) {
+                        d.offlineRegion = region;
+                        attachObserver(region, d);
+                        region.setDownloadState(OfflineRegion.STATE_ACTIVE);
                     }
+
                     @Override
                     public void onError(String error) {
                         Log.e(TAG, "createOfflineRegion failed: " + error);
-                        district.state = District.DownloadState.NOT_DOWNLOADED;
+                        d.state = District.DownloadState.NOT_DOWNLOADED;
                         runOnUiThread(() -> {
                             adapter.notifyDataSetChanged();
-                            Toast.makeText(SearchActivity.this,
-                                    "Download failed: " + district.name,
-                                    Toast.LENGTH_SHORT).show();
+                            Snackbar.make(searchField,
+                                    "Download failed: " + error,
+                                    Snackbar.LENGTH_LONG).show();
                         });
                     }
                 });
     }
 
-    private void startDownload(OfflineRegion region, District district) {
+    private void attachObserver(OfflineRegion region, District d) {
         region.setObserver(new OfflineRegion.OfflineRegionObserver() {
             @Override
             public void onStatusChanged(OfflineRegionStatus status) {
@@ -135,79 +276,90 @@ public class SearchActivity extends AppCompatActivity {
                 int pct = required > 0
                         ? (int) (100 * status.getCompletedResourceCount() / required)
                         : 0;
-                district.progressPercent = pct;
-
+                d.progressPercent = pct;
                 if (status.isComplete()) {
-                    district.state = District.DownloadState.DOWNLOADED;
-                    district.progressPercent = 100;
+                    d.state = District.DownloadState.DOWNLOADED;
+                    d.progressPercent = 100;
+                    runOnUiThread(() -> {
+                        if (!downloaded.contains(d)) downloaded.add(d);
+                        adapter.notifyDataSetChanged();
+                    });
+                } else {
+                    runOnUiThread(() -> adapter.notifyDataSetChanged());
                 }
-                runOnUiThread(() -> adapter.notifyDataSetChanged());
             }
 
             @Override
             public void onError(OfflineRegionError error) {
-                Log.e(TAG, "download error: " + error.getReason()
-                        + " / " + error.getMessage());
-                district.state = District.DownloadState.NOT_DOWNLOADED;
-                runOnUiThread(() -> adapter.notifyDataSetChanged());
+                Log.e(TAG, "download error: " + error.getReason() + " / " + error.getMessage());
+                d.state = District.DownloadState.NOT_DOWNLOADED;
+                runOnUiThread(() -> {
+                    adapter.notifyDataSetChanged();
+                    Snackbar.make(searchField,
+                            "Download failed: " + error.getMessage(),
+                            Snackbar.LENGTH_LONG).show();
+                });
             }
 
             @Override
             public void mapboxTileCountLimitExceeded(long limit) {
-                Log.e(TAG, "tile count limit exceeded: " + limit);
+                Log.e(TAG, "tile limit exceeded: " + limit);
             }
         });
-        // begin (or resume) the download
-        region.setDownloadState(OfflineRegion.STATE_ACTIVE);
     }
 
-    /** Stores the district name inside the region so we can identify it later. */
-    private byte[] buildMetadata(String regionName) {
+    private void onDeleteClicked(@NonNull District d) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.delete_confirm_title)
+                .setMessage(getString(R.string.delete_confirm_message, d.name))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (dlg, w) -> performDelete(d))
+                .show();
+    }
+
+    private void performDelete(District d) {
+        if (d.offlineRegion == null) return;
+        d.offlineRegion.delete(new OfflineRegion.OfflineRegionDeleteCallback() {
+            @Override
+            public void onDelete() {
+                downloaded.remove(d);
+                d.state = District.DownloadState.NOT_DOWNLOADED;
+                d.offlineRegion = null;
+                if (mode == Mode.DOWNLOADED) applyMode();
+                else adapter.notifyDataSetChanged();
+            }
+
+            @Override
+            public void onError(String error) {
+                Snackbar.make(searchField, "Delete failed: " + error,
+                        Snackbar.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void onOpenClicked(@NonNull District d) {
+        Intent result = new Intent();
+        result.putExtra(MainActivity.EXTRA_CENTER_LAT, d.center.getLatitude());
+        result.putExtra(MainActivity.EXTRA_CENTER_LNG, d.center.getLongitude());
+        result.putExtra(MainActivity.EXTRA_PLACE_NAME, d.name);
+        setResult(RESULT_OK, result);
+        finish();
+    }
+
+    private byte[] buildMetadata(District d) {
         try {
             JSONObject json = new JSONObject();
-            json.put("region_name", regionName);
+            json.put("name", d.name);
+            json.put("subtitle", d.subtitle == null ? "" : d.subtitle);
+            json.put("centerLat", d.center.getLatitude());
+            json.put("centerLng", d.center.getLongitude());
+            json.put("neLat", d.bounds.getLatNorth());
+            json.put("neLng", d.bounds.getLonEast());
+            json.put("swLat", d.bounds.getLatSouth());
+            json.put("swLng", d.bounds.getLonWest());
             return json.toString().getBytes(StandardCharsets.UTF_8);
         } catch (Exception e) {
             return new byte[0];
         }
-    }
-
-    /** Marks districts that already have a cached offline region. */
-    private void refreshDownloadedStates() {
-        offlineManager.listOfflineRegions(
-                new OfflineManager.ListOfflineRegionsCallback() {
-                    @Override
-                    public void onList(OfflineRegion[] regions) {
-                        if (regions == null) return;
-                        for (OfflineRegion region : regions) {
-                            String name = readRegionName(region);
-                            for (District d : allDistricts) {
-                                if (d.name.equals(name)) {
-                                    d.state = District.DownloadState.DOWNLOADED;
-                                    d.progressPercent = 100;
-                                }
-                            }
-                        }
-                        runOnUiThread(() -> adapter.notifyDataSetChanged());
-                    }
-                    @Override
-                    public void onError(String error) {
-                        Log.e(TAG, "listOfflineRegions failed: " + error);
-                    }
-                });
-    }
-
-    private String readRegionName(OfflineRegion region) {
-        try {
-            String json = new String(region.getMetadata(), StandardCharsets.UTF_8);
-            return new JSONObject(json).optString("region_name", "");
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    /** Simple callback the adapter uses to report a Download tap. */
-    public interface OnDownloadClickListener {
-        void onDownloadClick(@NonNull District district);
     }
 }

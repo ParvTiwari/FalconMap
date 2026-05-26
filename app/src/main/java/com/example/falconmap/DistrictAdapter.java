@@ -12,20 +12,26 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.List;
 
-/**
- * Shows each district as a row: name + a Download button that switches
- * between "Download", a progress bar while downloading, and "Downloaded".
- */
-public class DistrictAdapter
-        extends RecyclerView.Adapter<DistrictAdapter.DistrictViewHolder> {
+public class DistrictAdapter extends RecyclerView.Adapter<DistrictAdapter.VH> {
+
+    public interface OnAction {
+        void onAction(@NonNull District d);
+    }
 
     private List<District> items;
-    private final SearchActivity.OnDownloadClickListener listener;
+    private final OnAction onDownload;
+    private final OnAction onDelete;
+    private final OnAction onOpen;
+    private SearchActivity.Mode mode = SearchActivity.Mode.SEARCH;
 
     public DistrictAdapter(List<District> items,
-                           SearchActivity.OnDownloadClickListener listener) {
+                           OnAction onDownload,
+                           OnAction onDelete,
+                           OnAction onOpen) {
         this.items = items;
-        this.listener = listener;
+        this.onDownload = onDownload;
+        this.onDelete = onDelete;
+        this.onOpen = onOpen;
     }
 
     public void setItems(List<District> newItems) {
@@ -33,44 +39,58 @@ public class DistrictAdapter
         notifyDataSetChanged();
     }
 
+    public void setMode(SearchActivity.Mode m) {
+        this.mode = m;
+        notifyDataSetChanged();
+    }
+
     @NonNull
     @Override
-    public DistrictViewHolder onCreateViewHolder(@NonNull ViewGroup parent,
-                                                 int viewType) {
-        View view = LayoutInflater.from(parent.getContext())
+    public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View v = LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.item_district, parent, false);
-        return new DistrictViewHolder(view);
+        return new VH(v);
     }
 
     @Override
-    public void onBindViewHolder(@NonNull DistrictViewHolder holder, int position) {
-        District d = items.get(position);
-        holder.name.setText(d.name);
+    public void onBindViewHolder(@NonNull VH h, int pos) {
+        District d = items.get(pos);
+        h.name.setText(d.name);
+        if (d.subtitle != null && !d.subtitle.isEmpty()) {
+            h.subtitle.setText(d.subtitle);
+            h.subtitle.setVisibility(View.VISIBLE);
+        } else {
+            h.subtitle.setVisibility(View.GONE);
+        }
+
+        h.progressBar.setVisibility(View.GONE);
+        h.btnDownload.setVisibility(View.GONE);
+        h.btnDelete.setVisibility(View.GONE);
+        h.icDone.setVisibility(View.GONE);
 
         switch (d.state) {
             case NOT_DOWNLOADED:
-                holder.progressBar.setVisibility(View.GONE);
-                holder.downloadButton.setVisibility(View.VISIBLE);
-                holder.downloadButton.setEnabled(true);
-                holder.downloadButton.setImageResource(R.drawable.ic_download);
+                h.btnDownload.setVisibility(View.VISIBLE);
                 break;
-
             case DOWNLOADING:
-                holder.progressBar.setVisibility(View.VISIBLE);
-                holder.downloadButton.setVisibility(View.GONE);  // spinner replaces icon
+                h.progressBar.setVisibility(View.VISIBLE);
+                h.progressBar.setProgress(d.progressPercent);
                 break;
-
             case DOWNLOADED:
-                holder.progressBar.setVisibility(View.GONE);
-                holder.downloadButton.setVisibility(View.VISIBLE);
-                holder.downloadButton.setEnabled(false);
-                holder.downloadButton.setImageResource(R.drawable.ic_done);
+                if (mode == SearchActivity.Mode.DOWNLOADED) {
+                    h.btnDelete.setVisibility(View.VISIBLE);
+                } else {
+                    h.icDone.setVisibility(View.VISIBLE);
+                }
                 break;
         }
 
-        holder.downloadButton.setOnClickListener(v -> {
-            if (d.state == District.DownloadState.NOT_DOWNLOADED) {
-                listener.onDownloadClick(d);
+        h.btnDownload.setOnClickListener(v -> onDownload.onAction(d));
+        h.btnDelete.setOnClickListener(v -> onDelete.onAction(d));
+        h.itemView.setOnClickListener(v -> {
+            if (mode == SearchActivity.Mode.DOWNLOADED
+                    && d.state == District.DownloadState.DOWNLOADED) {
+                onOpen.onAction(d);
             }
         });
     }
@@ -80,16 +100,22 @@ public class DistrictAdapter
         return items == null ? 0 : items.size();
     }
 
-    static class DistrictViewHolder extends RecyclerView.ViewHolder {
+    static class VH extends RecyclerView.ViewHolder {
         final TextView name;
-        final ImageButton downloadButton;   // was Button
+        final TextView subtitle;
+        final ImageButton btnDownload;
+        final ImageButton btnDelete;
+        final View icDone;
         final ProgressBar progressBar;
 
-        DistrictViewHolder(@NonNull View itemView) {
-            super(itemView);
-            name = itemView.findViewById(R.id.txtDistrictName);
-            downloadButton = itemView.findViewById(R.id.btnDownload);
-            progressBar = itemView.findViewById(R.id.progressDownload);
+        VH(@NonNull View v) {
+            super(v);
+            name = v.findViewById(R.id.txtDistrictName);
+            subtitle = v.findViewById(R.id.txtSubtitle);
+            btnDownload = v.findViewById(R.id.btnDownload);
+            btnDelete = v.findViewById(R.id.btnDelete);
+            icDone = v.findViewById(R.id.icDone);
+            progressBar = v.findViewById(R.id.progressDownload);
         }
     }
 }

@@ -3,62 +3,73 @@ package com.example.falconmap;
 import android.content.Context;
 import android.util.Log;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 import org.maplibre.android.geometry.LatLng;
 import org.maplibre.android.geometry.LatLngBounds;
+import org.maplibre.android.offline.OfflineManager;
+import org.maplibre.android.offline.OfflineRegion;
 
-import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Loads the bundled districts.json asset into a list of District objects.
- * This list works offline because it ships inside the APK.
+ * Loads the user's downloaded offline regions and decodes their metadata back
+ * into District objects so they can be listed, opened on the map, or deleted.
  */
 public class DistrictRepository {
 
     private static final String TAG = "DistrictRepository";
-    private static final String ASSET_FILE = "districts.json";
 
-    public static List<District> loadDistricts(Context context) {
-        List<District> result = new ArrayList<>();
-        try {
-            String json = readAsset(context, ASSET_FILE);
-            JSONArray array = new JSONArray(json);
-            for (int i = 0; i < array.length(); i++) {
-                JSONObject o = array.getJSONObject(i);
-
-                LatLng sw = new LatLng(o.getDouble("swLat"), o.getDouble("swLng"));
-                LatLng ne = new LatLng(o.getDouble("neLat"), o.getDouble("neLng"));
-                LatLngBounds bounds = LatLngBounds.from(
-                        ne.getLatitude(), ne.getLongitude(),
-                        sw.getLatitude(), sw.getLongitude());
-
-                LatLng center = new LatLng(
-                        o.getDouble("centerLat"), o.getDouble("centerLng"));
-
-                result.add(new District(o.getString("name"), bounds, center));
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to load districts.json", e);
-        }
-        return result;
+    public interface DownloadsCallback {
+        void onLoaded(List<District> places);
     }
 
-    private static String readAsset(Context context, String fileName) throws Exception {
-        StringBuilder sb = new StringBuilder();
-        try (InputStream is = context.getAssets().open(fileName);
-             BufferedReader reader = new BufferedReader(
-                     new InputStreamReader(is, StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                sb.append(line);
-            }
+    public static void loadDownloaded(Context ctx, DownloadsCallback cb) {
+        OfflineManager.getInstance(ctx).listOfflineRegions(
+                new OfflineManager.ListOfflineRegionsCallback() {
+                    @Override
+                    public void onList(OfflineRegion[] regions) {
+                        List<District> out = new ArrayList<>();
+                        if (regions != null) {
+                            for (OfflineRegion region : regions) {
+                                District d = decode(region);
+                                if (d != null) out.add(d);
+                            }
+                        }
+                        cb.onLoaded(out);
+                    }
+
+                    @Override
+                    public void onError(String error) {
+                        Log.e(TAG, "listOfflineRegions failed: " + error);
+                        cb.onLoaded(new ArrayList<>());
+                    }
+                });
+    }
+
+    private static District decode(OfflineRegion region) {
+        try {
+            String meta = new String(region.getMetadata(), StandardCharsets.UTF_8);
+            JSONObject json = new JSONObject(meta);
+            String name = json.optString("name", "Unnamed");
+            String subtitle = json.optString("subtitle", "");
+            double cLat = json.optDouble("centerLat", 0);
+            double cLng = json.optDouble("centerLng", 0);
+            double neLat = json.optDouble("neLat", cLat + 0.05);
+            double neLng = json.optDouble("neLng", cLng + 0.05);
+            double swLat = json.optDouble("swLat", cLat - 0.05);
+            double swLng = json.optDouble("swLng", cLng - 0.05);
+            LatLngBounds bounds = LatLngBounds.from(neLat, neLng, swLat, swLng);
+
+            District d = new District(name, subtitle, bounds, new LatLng(cLat, cLng));
+            d.state = District.DownloadState.DOWNLOADED;
+            d.progressPercent = 100;
+            d.offlineRegion = region;
+            return d;
+        } catch (Exception e) {
+            Log.w(TAG, "Skipping region with bad metadata", e);
+            return null;
         }
-        return sb.toString();
     }
 }

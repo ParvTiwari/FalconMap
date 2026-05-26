@@ -1,7 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#1B5E20</color>
-    <color name="primary_dark">#003300</color>
+    <!-- Tactical / military Material 3 palette -->
+    <color name="md_primary">#2E5339</color>
+    <color name="md_on_primary">#FFFFFF</color>
+    <color name="md_primary_container">#B2DFB6</color>
+    <color name="md_on_primary_container">#0B1F12</color>
+
+    <color name="md_secondary">#7A5C1E</color>
+    <color name="md_on_secondary">#FFFFFF</color>
+    <color name="md_secondary_container">#FFE0A6</color>
+    <color name="md_on_secondary_container">#251A00</color>
+
+    <color name="md_tertiary">#3F6071</color>
+    <color name="md_on_tertiary">#FFFFFF</color>
+
+    <color name="md_error">#B3261E</color>
+    <color name="md_on_error">#FFFFFF</color>
+
+    <color name="md_background">#F5F6F1</color>
+    <color name="md_on_background">#1A1C18</color>
+    <color name="md_surface">#FFFFFF</color>
+    <color name="md_on_surface">#1A1C18</color>
+    <color name="md_surface_variant">#E1E4DA</color>
+    <color name="md_on_surface_variant">#43483F</color>
+    <color name="md_outline">#74796F</color>
+
+    <!-- Legacy names kept for backwards compatibility -->
+    <color name="primary">#2E5339</color>
+    <color name="primary_dark">#1B3724</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
 </resources>

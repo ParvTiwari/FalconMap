@@ -3,15 +3,11 @@ package com.example.falconmap;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.BitmapFactory;
 import android.os.Bundle;
-<<<<<<< Updated upstream
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-=======
 import android.widget.Toast;
->>>>>>> Stashed changes
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
@@ -19,6 +15,7 @@ import androidx.core.content.ContextCompat;
 
 import org.maplibre.android.MapLibre;
 import org.maplibre.android.camera.CameraPosition;
+import org.maplibre.android.camera.CameraUpdateFactory;
 import org.maplibre.android.geometry.LatLng;
 import org.maplibre.android.location.LocationComponent;
 import org.maplibre.android.location.LocationComponentActivationOptions;
@@ -34,27 +31,12 @@ import org.maplibre.android.style.sources.GeoJsonSource;
 import org.maplibre.geojson.Feature;
 import org.maplibre.geojson.Point;
 
-/**
- * The map screen.
- *  - Renders a vector road map (online from STYLE_URL, offline from cached regions)
- *  - Shows the user's GPS position (blue dot) — works without internet
- *  - Lets the user tap the map to drop a marker — works without internet
- *  - A button opens SearchActivity to download districts for offline use
- */
 public class MainActivity extends AppCompatActivity {
 
-<<<<<<< Updated upstream
-    WebView webView;
-=======
-    /**
-     * The map style.
-     *  - Demo style below works instantly while online.
-     *  - For your own offline-capable server, replace with your TileServer GL
-     *    style URL, e.g. "http://192.168.1.50:8080/styles/basic/style.json"
-     *  IMPORTANT: the SAME url must be used here and in the offline download
-     *  (SearchActivity), or the cached tiles will not match.
-     */
     public static final String STYLE_URL = "https://demotiles.maplibre.org/style.json";
+    public static final String EXTRA_CENTER_LAT = "centerLat";
+    public static final String EXTRA_CENTER_LNG = "centerLng";
+    public static final String EXTRA_PLACE_NAME = "placeName";
 
     private static final int LOCATION_PERMISSION_CODE = 1001;
     private static final String MARKER_ICON_ID = "marker-icon";
@@ -64,52 +46,46 @@ public class MainActivity extends AppCompatActivity {
     private MapView mapView;
     private MapLibreMap maplibreMap;
     private GeoJsonSource markerSource;
->>>>>>> Stashed changes
+
+    private final ActivityResultLauncher<Intent> searchLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
+                    result -> {
+                        if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
+                        double lat = result.getData().getDoubleExtra(EXTRA_CENTER_LAT, Double.NaN);
+                        double lng = result.getData().getDoubleExtra(EXTRA_CENTER_LNG, Double.NaN);
+                        String name = result.getData().getStringExtra(EXTRA_PLACE_NAME);
+                        if (!Double.isNaN(lat) && !Double.isNaN(lng) && maplibreMap != null) {
+                            flyTo(new LatLng(lat, lng), 13.0);
+                            if (name != null) {
+                                Toast.makeText(this, name, Toast.LENGTH_SHORT).show();
+                            }
+                        }
+                    });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-<<<<<<< Updated upstream
-        setContentView(R.layout.activity_main);
-
-        webView = findViewById(R.id.webView);
-
-        WebSettings settings = webView.getSettings();
-
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
-
-        webView.loadUrl(
-                "file:///android_asset/satellite-map.html"
-        );
-    }
-=======
-        // MUST be called before setContentView / inflating the MapView
         MapLibre.getInstance(this);
         setContentView(R.layout.activity_main);
 
-        // The "Download maps" button -> opens the search screen
-        findViewById(R.id.btnSearch).setOnClickListener(v ->
-                startActivity(new Intent(this, SearchActivity.class)));
+        findViewById(R.id.searchCard).setOnClickListener(v ->
+                searchLauncher.launch(new Intent(this, SearchActivity.class)));
+
+        findViewById(R.id.fabLocation).setOnClickListener(v -> recenterOnGps());
 
         mapView = findViewById(R.id.mapView);
         mapView.onCreate(savedInstanceState);
         mapView.getMapAsync(map -> {
             this.maplibreMap = map;
             map.setStyle(new Style.Builder().fromUri(STYLE_URL), style -> {
-                // start camera over Indore
                 map.setCameraPosition(new CameraPosition.Builder()
                         .target(new LatLng(22.7196, 75.8577))
                         .zoom(11.0)
                         .build());
-
                 setupMarkerLayer(style);
                 enableLocationComponent(style);
             });
 
-            // tap the map to drop / move the marker
             map.addOnMapClickListener(point -> {
                 updateMarker(point);
                 return true;
@@ -117,12 +93,28 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    /** Registers the marker icon, an (initially empty) source, and the layer. */
+    private void flyTo(LatLng target, double zoom) {
+        maplibreMap.animateCamera(CameraUpdateFactory.newCameraPosition(
+                new CameraPosition.Builder().target(target).zoom(zoom).build()), 800);
+    }
+
+    private void recenterOnGps() {
+        if (maplibreMap == null) return;
+        LocationComponent lc = maplibreMap.getLocationComponent();
+        if (!lc.isLocationComponentActivated() || !lc.isLocationComponentEnabled()) {
+            Toast.makeText(this, "GPS not ready yet", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        lc.setCameraMode(CameraMode.TRACKING);
+        if (lc.getLastKnownLocation() != null) {
+            flyTo(new LatLng(lc.getLastKnownLocation().getLatitude(),
+                    lc.getLastKnownLocation().getLongitude()), 15.0);
+        }
+    }
+
     private void setupMarkerLayer(@NonNull Style style) {
         android.graphics.Bitmap pin = drawableToBitmap(R.drawable.ic_pin);
-        if (pin != null) {
-            style.addImage(MARKER_ICON_ID, pin);
-        }
+        if (pin != null) style.addImage(MARKER_ICON_ID, pin);
 
         markerSource = new GeoJsonSource(MARKER_SOURCE_ID);
         style.addSource(markerSource);
@@ -135,14 +127,13 @@ public class MainActivity extends AppCompatActivity {
         style.addLayer(layer);
     }
 
-    /** Converts any drawable (including vector) to a Bitmap. */
     private android.graphics.Bitmap drawableToBitmap(int drawableRes) {
         android.graphics.drawable.Drawable drawable =
                 androidx.appcompat.content.res.AppCompatResources
                         .getDrawable(this, drawableRes);
         if (drawable == null) return null;
 
-        int width  = drawable.getIntrinsicWidth()  > 0 ? drawable.getIntrinsicWidth()  : 48;
+        int width = drawable.getIntrinsicWidth() > 0 ? drawable.getIntrinsicWidth() : 48;
         int height = drawable.getIntrinsicHeight() > 0 ? drawable.getIntrinsicHeight() : 48;
 
         android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(
@@ -153,20 +144,19 @@ public class MainActivity extends AppCompatActivity {
         return bitmap;
     }
 
-    /** Moves the marker to a tapped location (markers need no network). */
     private void updateMarker(LatLng position) {
         if (markerSource == null) return;
         markerSource.setGeoJson(Feature.fromGeometry(
                 Point.fromLngLat(position.getLongitude(), position.getLatitude())));
     }
 
-    /** Enables the blue GPS dot. GPS hardware works fully offline. */
     private void enableLocationComponent(@NonNull Style style) {
         if (ContextCompat.checkSelfPermission(this,
                 Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION},
+                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION},
                     LOCATION_PERMISSION_CODE);
             return;
         }
@@ -176,8 +166,8 @@ public class MainActivity extends AppCompatActivity {
         lc.activateLocationComponent(
                 LocationComponentActivationOptions.builder(this, style).build());
         lc.setLocationComponentEnabled(true);
-        lc.setCameraMode(CameraMode.TRACKING);   // camera follows the user
-        lc.setRenderMode(RenderMode.COMPASS);    // dot + heading wedge
+        lc.setCameraMode(CameraMode.TRACKING);
+        lc.setRenderMode(RenderMode.COMPASS);
     }
 
     @Override
@@ -201,7 +191,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // ---- MapView lifecycle: every one of these is mandatory ----
     @Override protected void onStart()  { super.onStart();  mapView.onStart();  }
     @Override protected void onResume() { super.onResume(); mapView.onResume(); }
     @Override protected void onPause()  { mapView.onPause();  super.onPause();  }
@@ -224,5 +213,4 @@ public class MainActivity extends AppCompatActivity {
         super.onSaveInstanceState(outState);
         mapView.onSaveInstanceState(outState);
     }
->>>>>>> Stashed changes
 }

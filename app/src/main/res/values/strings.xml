@@ -1,9 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Offline Map</string>
-    <string name="download_maps">Download Maps</string>
-    <string name="search_hint">Search district or city</string>
+    <string name="app_name">FalconMap</string>
+    <string name="download_maps">Download maps</string>
+    <string name="search_places">Search any city or district</string>
+    <string name="filter_downloaded">Filter your downloads</string>
+    <string name="search">Search</string>
+    <string name="downloaded_tab">Downloaded</string>
     <string name="download">Download</string>
     <string name="downloaded">Downloaded</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="open_on_map">Open</string>
+    <string name="recenter_gps">Recenter</string>
     <string name="downloading_pct">%1$d%%</string>
+    <string name="no_results">No results. Try another name.</string>
+    <string name="empty_search_hint">Type a city or district to search the world.</string>
+    <string name="empty_downloads">No downloaded maps yet.\nSearch for a place and tap the download icon.</string>
+    <string name="delete_confirm_title">Delete offline map?</string>
+    <string name="delete_confirm_message">Remove the offline map for %1$s? You\'ll need internet to download it again.</string>
+    <string name="search_failed">Search failed: %1$s</string>
+    <string name="offline_hint">Offline — switch to Downloaded</string>
+    <string name="back">Back</string>
 </resources>
