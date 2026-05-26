@@ -52,7 +52,7 @@ public class RegionViewModel extends AndroidViewModel {
     }
 
     public void loadRegions() {
-        repo.fetchManifest(new RegionRepository.ManifestCallback() {
+        repo.fetchManifest(getApplication(), new RegionRepository.ManifestCallback() {
             @Override
             public void onResult(List<Region> result) {
                 regions.setValue(result);

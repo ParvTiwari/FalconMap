@@ -1,8 +1,6 @@
 package com.example.falconmap;
 
 import android.os.Bundle;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.TextView;
@@ -10,9 +8,17 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import org.osmdroid.config.Configuration;
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.MapView;
+import org.osmdroid.views.overlay.Marker;
+
+import java.io.File;
+
 public class MapActivity extends AppCompatActivity {
 
-    private WebView webView;
+    private MapView mapView;
     private TextView tvCoordinates;
     private TextView chipGps;
     private TextView chipMapPack;
@@ -29,25 +35,41 @@ public class MapActivity extends AppCompatActivity {
     }
 
     private void initViews() {
-        webView = findViewById(R.id.webView);
+        mapView = findViewById(R.id.mapView);
         tvCoordinates = findViewById(R.id.tvCoordinates);
         chipGps = findViewById(R.id.chipGps);
         chipMapPack = findViewById(R.id.chipMapPack);
     }
 
     private void setupMap() {
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
-        settings.setAllowContentAccess(true);
-        settings.setBuiltInZoomControls(false);
-        settings.setDisplayZoomControls(false);
-
-        webView.loadUrl("file:///android_asset/satellite-map.html");
-
         double lat = getIntent().getDoubleExtra("lat", 22.7196);
         double lng = getIntent().getDoubleExtra("lng", 75.8577);
+        Configuration.getInstance().setUserAgentValue(getPackageName());
+        File osmdroidTileCache = new File(getCacheDir(), "osmdroid");
+        Configuration.getInstance().setOsmdroidTileCache(osmdroidTileCache);
+
+        mapView.setTileSource(TileSourceFactory.MAPNIK);
+        mapView.setMultiTouchControls(true);
+        mapView.setBuiltInZoomControls(false);
+        mapView.getController().setZoom(12.0);
+
+        org.osmdroid.views.overlay.compass.CompassOverlay compassOverlay = new org.osmdroid.views.overlay.compass.CompassOverlay(this, mapView);
+        compassOverlay.enableCompass();
+        mapView.getOverlays().add(compassOverlay);
+
+        org.osmdroid.views.overlay.ScaleBarOverlay scaleBarOverlay = new org.osmdroid.views.overlay.ScaleBarOverlay(mapView);
+        mapView.getOverlays().add(scaleBarOverlay);
+
+        GeoPoint center = new GeoPoint(lat, lng);
+        mapView.getController().setCenter(center);
+
+        Marker marker = new Marker(mapView);
+        marker.setPosition(center);
+        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+        marker.setTitle("Selected region");
+        mapView.getOverlays().clear();
+        mapView.getOverlays().add(marker);
+
         tvCoordinates.setText(lat + ", " + lng);
     }
 
@@ -85,18 +107,18 @@ public class MapActivity extends AppCompatActivity {
 
     private void showDummyStatus() {
         chipGps.setText("GPS: READY");
-        chipMapPack.setText("MAP: PREVIEW");
+        chipMapPack.setText("MAP: ONLINE PREVIEW");
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        webView.onResume();
+        mapView.onResume();
     }
 
     @Override
     protected void onPause() {
-        webView.onPause();
+        mapView.onPause();
         super.onPause();
     }
 }
