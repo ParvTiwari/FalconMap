@@ -2,11 +2,16 @@ package com.example.falconmap;
 
 import android.Manifest;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.location.Location;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 import android.widget.Toast;
+
+import java.util.ArrayList;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -35,6 +40,7 @@ import org.maplibre.android.style.layers.PropertyFactory;
 import org.maplibre.android.style.layers.SymbolLayer;
 import org.maplibre.android.style.sources.GeoJsonSource;
 import org.maplibre.geojson.Feature;
+import org.maplibre.geojson.FeatureCollection;
 import org.maplibre.geojson.Point;
 
 public class MainActivity extends AppCompatActivity {
@@ -50,9 +56,17 @@ public class MainActivity extends AppCompatActivity {
     private static final String MARKER_SOURCE_ID = "marker-source";
     private static final String MARKER_LAYER_ID = "marker-layer";
 
+    private static final String PREFS = "falconmap_prefs";
+    private static final String KEY_COORD_FORMAT = "coord_format";
+
     private MapView mapView;
     private MapLibreMap maplibreMap;
     private GeoJsonSource markerSource;
+
+    private TextView txtCoords;
+    private TextView txtDistanceBearing;
+    private LatLng selectedMarker;
+    private CoordinateFormatter.Format coordFormat = CoordinateFormatter.Format.DECIMAL;
 
     private final ActivityResultLauncher<Intent> searchLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
@@ -86,6 +100,8 @@ public class MainActivity extends AppCompatActivity {
         View fabCompass = findViewById(R.id.fabCompass);
         fabCompass.setOnClickListener(v -> resetBearing());
 
+        setupCoordCard();
+
         mapView = findViewById(R.id.mapView);
         mapView.onCreate(savedInstanceState);
         mapView.getMapAsync(map -> {
@@ -99,17 +115,104 @@ public class MainActivity extends AppCompatActivity {
                         .build());
                 setupMarkerLayer(style);
                 enableLocationComponent(style);
+                refreshCoordCard();
             });
 
             // Rotate the compass needle in lockstep with the map bearing.
-            map.addOnCameraMoveListener(() ->
-                    fabCompass.setRotation((float) -map.getCameraPosition().bearing));
+            // Also keep the coord card in sync with the map centre when no marker is set.
+            map.addOnCameraMoveListener(() -> {
+                fabCompass.setRotation((float) -map.getCameraPosition().bearing);
+                if (selectedMarker == null) refreshCoordCard();
+            });
 
             map.addOnMapClickListener(point -> {
                 updateMarker(point);
+                selectedMarker = point;
+                refreshCoordCard();
                 return true;
             });
         });
+    }
+
+    private void setupCoordCard() {
+        txtCoords = findViewById(R.id.txtCoords);
+        txtDistanceBearing = findViewById(R.id.txtDistanceBearing);
+        View coordCard = findViewById(R.id.coordCard);
+
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        String saved = prefs.getString(KEY_COORD_FORMAT, CoordinateFormatter.Format.DECIMAL.name());
+        try {
+            coordFormat = CoordinateFormatter.Format.valueOf(saved);
+        } catch (IllegalArgumentException ignored) {
+            coordFormat = CoordinateFormatter.Format.DECIMAL;
+        }
+
+        coordCard.setOnLongClickListener(v -> {
+            coordFormat = coordFormat.next();
+            prefs.edit().putString(KEY_COORD_FORMAT, coordFormat.name()).apply();
+            Toast.makeText(this,
+                    getString(R.string.coord_format_switched, coordFormat.label),
+                    Toast.LENGTH_SHORT).show();
+            refreshCoordCard();
+            return true;
+        });
+
+        // Tapping the card clears the dropped marker — restoring the map-centre readout.
+        coordCard.setOnClickListener(v -> {
+            if (selectedMarker == null) {
+                Toast.makeText(this,
+                        getString(R.string.coord_card_long_press_hint),
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+            selectedMarker = null;
+            if (markerSource != null) {
+                markerSource.setGeoJson(FeatureCollection.fromFeatures(new ArrayList<>()));
+            }
+            refreshCoordCard();
+        });
+    }
+
+    /**
+     * Refresh the bottom-left coord card.
+     *  - With no marker: shows the live map-centre coordinates in the active format.
+     *  - With a marker: shows the marker's coords plus distance + bearing from the
+     *    user's current GPS fix (if available).
+     */
+    private void refreshCoordCard() {
+        if (maplibreMap == null || txtCoords == null) return;
+
+        LatLng displayPoint = selectedMarker != null
+                ? selectedMarker
+                : maplibreMap.getCameraPosition().target;
+        if (displayPoint == null) return;
+
+        txtCoords.setText(CoordinateFormatter.format(
+                displayPoint.getLatitude(), displayPoint.getLongitude(), coordFormat));
+
+        if (selectedMarker == null) {
+            txtDistanceBearing.setVisibility(View.GONE);
+            return;
+        }
+
+        LocationComponent lc = maplibreMap.getLocationComponent();
+        Location loc = lc.isLocationComponentActivated() ? lc.getLastKnownLocation() : null;
+        if (loc == null) {
+            txtDistanceBearing.setText("(GPS not ready)");
+            txtDistanceBearing.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        double dist = GeoMath.distanceMeters(
+                loc.getLatitude(), loc.getLongitude(),
+                selectedMarker.getLatitude(), selectedMarker.getLongitude());
+        double bearing = GeoMath.bearingDegrees(
+                loc.getLatitude(), loc.getLongitude(),
+                selectedMarker.getLatitude(), selectedMarker.getLongitude());
+
+        txtDistanceBearing.setText(getString(R.string.distance_bearing_format,
+                GeoMath.formatDistance(dist), GeoMath.formatBearing(bearing)));
+        txtDistanceBearing.setVisibility(View.VISIBLE);
     }
 
     private void resetBearing() {
