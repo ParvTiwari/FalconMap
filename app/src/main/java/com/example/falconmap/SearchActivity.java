@@ -54,6 +54,7 @@ public class SearchActivity extends AppCompatActivity {
     private DistrictAdapter adapter;
     private OfflineManager offlineManager;
     private TextInputEditText searchField;
+    private com.google.android.material.textfield.TextInputLayout searchInputLayout;
     private TextView emptyView;
     private View progressIndicator;
 
@@ -80,6 +81,7 @@ public class SearchActivity extends AppCompatActivity {
         toolbar.setNavigationOnClickListener(v -> finish());
 
         searchField = findViewById(R.id.editSearch);
+        searchInputLayout = findViewById(R.id.searchInputLayout);
         emptyView = findViewById(R.id.txtEmpty);
         progressIndicator = findViewById(R.id.progressSearch);
 
@@ -198,10 +200,10 @@ public class SearchActivity extends AppCompatActivity {
     private void applyMode() {
         adapter.setMode(mode);
         if (mode == Mode.SEARCH) {
-            searchField.setHint(R.string.search_places);
+            searchInputLayout.setHint(getString(R.string.search_places));
             adapter.setItems(searchResults);
         } else {
-            searchField.setHint(R.string.filter_downloaded);
+            searchInputLayout.setHint(getString(R.string.filter_downloaded));
             adapter.setItems(filterDownloaded(
                     searchField.getText() == null ? "" : searchField.getText().toString()));
         }

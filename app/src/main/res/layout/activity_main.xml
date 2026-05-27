@@ -47,11 +47,6 @@
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="16sp" />
 
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:src="@drawable/ic_download"
-                android:contentDescription="@string/download_maps" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 

@@ -90,6 +90,8 @@ public class MainActivity extends AppCompatActivity {
         mapView.onCreate(savedInstanceState);
         mapView.getMapAsync(map -> {
             this.maplibreMap = map;
+            // Hide MapLibre's built-in compass at top-right; we own the needle (fabCompass).
+            map.getUiSettings().setCompassEnabled(false);
             map.setStyle(new Style.Builder().fromUri(STYLE_URL), style -> {
                 map.setCameraPosition(new CameraPosition.Builder()
                         .target(new LatLng(22.7196, 75.8577))
