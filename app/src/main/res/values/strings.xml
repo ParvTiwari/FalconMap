@@ -22,4 +22,8 @@
     <string name="coord_format_switched">Format: %1$s</string>
     <string name="coord_card_long_press_hint">Long-press to change format</string>
     <string name="distance_bearing_format">→ %1$s · %2$s</string>
+    <string name="action_mark">MARK</string>
+    <string name="action_track">TRACK</string>
+    <string name="action_ruler">RULER</string>
+    <string name="action_clear">CLR</string>
 </resources>

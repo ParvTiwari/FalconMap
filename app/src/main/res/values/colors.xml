@@ -27,4 +27,13 @@
     <color name="md_surface_variant">#E1E4DA</color>
     <color name="md_on_surface_variant">#43483F</color>
     <color name="md_outline">#74796F</color>
+
+    <!-- Tactical UI palette (used by activity_main.xml HUD overlays) -->
+    <color name="tactical_bg">#0A0F0A</color>
+    <color name="tactical_panel">#1A241A</color>
+    <color name="tactical_accent">#00FF41</color> <!-- Matrix Green -->
+    <color name="tactical_text_primary">#E0EAE0</color>
+    <color name="tactical_text_secondary">#809B80</color>
+    <color name="tactical_warning">#FFB000</color>
+    <color name="tactical_error">#FF4B4B</color>
 </resources>

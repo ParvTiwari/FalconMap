@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Floating, pill-shaped search bar at the top -->
+    <!-- Top: floating pill-shaped search bar. -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/searchCard"
         android:layout_width="match_parent"
@@ -51,64 +51,61 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Bottom-left coordinate card.
-         Top line: live map-centre coordinates in the user-selected format.
-         Bottom line (only when a tap-marker exists): distance + bearing from GPS to marker.
-         Long-press cycles Decimal → DMS → MGRS → UTM. Tap clears the marker. -->
-    <com.google.android.material.card.MaterialCardView
+    <!-- Tactical lat/long readout, anchored top-left below the search bar.
+         Long-press cycles Decimal -> DMS -> MGRS -> UTM. Tap clears the dropped marker. -->
+    <LinearLayout
         android:id="@+id/coordCard"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|start"
+        android:layout_gravity="top|start"
         android:layout_marginStart="16dp"
-        android:layout_marginEnd="80dp"
-        android:layout_marginBottom="48dp"
+        android:layout_marginTop="120dp"
+        android:background="@drawable/bg_tactical_panel"
         android:clickable="true"
         android:focusable="true"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="4dp"
-        app:cardBackgroundColor="?attr/colorSurface">
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp">
 
-        <LinearLayout
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp">
+            android:text="POSITION (WGS84)"
+            android:textColor="@color/tactical_text_secondary"
+            android:textSize="9sp" />
 
-            <TextView
-                android:id="@+id/txtCoords"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="13sp"
-                tools:text="22.71960, 75.85770" />
+        <TextView
+            android:id="@+id/txtCoords"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:textColor="@color/tactical_text_primary"
+            android:textSize="13sp"
+            tools:text="22.71960, 75.85770" />
 
-            <TextView
-                android:id="@+id/txtDistanceBearing"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:fontFamily="monospace"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="11sp"
-                android:visibility="gone"
-                tools:text="→ 12.4 km · 045° NE"
-                tools:visibility="visible" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
+        <TextView
+            android:id="@+id/txtDistanceBearing"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="monospace"
+            android:textColor="@color/tactical_accent"
+            android:textSize="11sp"
+            android:visibility="gone"
+            tools:text="-> 12.4 km . 045 NE"
+            tools:visibility="visible" />
+    </LinearLayout>
 
-    <!-- Bottom-right: compass needle on top, GPS recenter below -->
+    <!-- Bottom-right: compass needle + GPS recenter. Raised above the action panel. -->
     <LinearLayout
         android:id="@+id/fabStack"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_marginEnd="20dp"
-        android:layout_marginBottom="48dp"
+        android:layout_marginBottom="110dp"
         android:gravity="end"
         android:orientation="vertical">
 
@@ -132,5 +129,72 @@
             app:tint="?attr/colorOnPrimary"
             app:backgroundTint="?attr/colorPrimary" />
     </LinearLayout>
+
+    <!-- Bottom: tactical 4-button action panel (MARK / TRACK / RULER / CLR). -->
+    <GridLayout
+        android:id="@+id/bottomActionPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="24dp"
+        android:background="@drawable/bg_tactical_panel"
+        android:columnCount="4"
+        android:padding="4dp"
+        android:rowCount="1">
+
+        <Button
+            android:id="@+id/btnMark"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="2dp"
+            android:backgroundTint="@color/tactical_panel"
+            android:text="@string/action_mark"
+            android:textColor="@color/tactical_accent"
+            android:textSize="11sp"
+            app:strokeColor="@color/tactical_accent" />
+
+        <Button
+            android:id="@+id/btnTrack"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="2dp"
+            android:backgroundTint="@color/tactical_panel"
+            android:text="@string/action_track"
+            android:textColor="@color/tactical_text_primary"
+            android:textSize="11sp"
+            app:strokeColor="@color/tactical_text_secondary" />
+
+        <Button
+            android:id="@+id/btnMeasure"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="2dp"
+            android:backgroundTint="@color/tactical_panel"
+            android:text="@string/action_ruler"
+            android:textColor="@color/tactical_text_primary"
+            android:textSize="11sp"
+            app:strokeColor="@color/tactical_text_secondary" />
+
+        <Button
+            android:id="@+id/btnClear"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="2dp"
+            android:backgroundTint="@color/tactical_panel"
+            android:text="@string/action_clear"
+            android:textColor="@color/tactical_error"
+            android:textSize="11sp"
+            app:strokeColor="@color/tactical_error" />
+    </GridLayout>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
